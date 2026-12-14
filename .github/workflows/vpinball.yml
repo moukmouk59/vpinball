@@ -207,7 +207,7 @@ jobs:
 
   build-dx:
     name: Build VPinballX-${{ matrix.platform }}-${{ matrix.arch }}-${{ matrix.config }}
-    runs-on: windows-2025
+    runs-on: windows-2022 # moukmouk59 : windows-2025 n'a plus Visual Studio 2022
     needs: [ version, dxsdk ]
     strategy:
       fail-fast: false
