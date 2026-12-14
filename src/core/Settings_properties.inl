@@ -123,6 +123,9 @@ PropFloat(Player, MaxFramerate, "Limit Framerate"s,
    "-1 limits the FPS to the display refresh rate\n0 does not limit the FPS\nOther values limit the FPS to it, at least 24 (energy saving/less heat, framerate stability).\n"
    "With a synchronization mode, the limit is rounded to an integer divider of the display refresh rate. Not used in VR."s, -1.f, 1000.f, -1.f);
 PropInt(Player, MaxPrerenderedFrames, "Max. Prerendered Frames"s, "Maximum number of 'frames in flight' (frames pushed to the GPU queue waiting for rendering).\nHigher values may lead to higher FPS, but at higher input latency.\nRecommended to be adjusted to the lowest value that allows a stable framerate.\n(Not supported in OpenGL version)"s, 1, 3, 1);
+PropFloat(Player, AncillaryMaxFramerate, "Ancillary Windows Max. Framerate"s,
+   "Limit the update rate of the backglass, score view and topper windows (0 = refresh rate of their display).\n"
+   "Lower values reduce the cost of these windows, especially when their display is driven by another GPU than the playfield."s, 0.f, 240.f, 0.f);
 
 // Graphics settings
 #if defined(ENABLE_BGFX)
