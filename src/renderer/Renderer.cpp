@@ -2281,7 +2281,10 @@ void Renderer::RenderAncillaryWindow(VPXWindowId window, const VPX::RenderOutput
       // at equal rates. After a stall, the deadline restarts from now, and forced renders keep it at most 1.5 display frames ahead
       VPX::Window* const wnd = output.GetWindow();
       RenderTarget* const backBuffer = wnd != nullptr ? wnd->GetBackBuffer() : nullptr;
-      const double refreshRate = wnd != nullptr ? wnd->GetRefreshRate() : 0.;
+      double refreshRate = wnd != nullptr ? wnd->GetRefreshRate() : 0.;
+      const double maxAncillaryFps = static_cast<double>(m_table->GetSettings().GetPlayer_AncillaryMaxFramerate());
+      if (maxAncillaryFps > 0. && (refreshRate <= 0. || maxAncillaryFps < refreshRate))
+         refreshRate = maxAncillaryFps;
       const int64_t frameInterval = refreshRate > 0. ? static_cast<int64_t>(1000000. / refreshRate) : 0; // Unknown display rate: no throttling
       const int64_t now = static_cast<int64_t>(SDL_GetTicksNS() / 1000);
       int64_t& nextRenderTime = m_ancillaryWndNextRenderTime[window];
