@@ -2320,7 +2320,8 @@ void Player::FinishFrame()
    // TODO hacky Win32 management: try to bring PinMAME, B2S, Freezy's DMD, Pup window back on top (to be removed when these extensions will be cleanly handled by cleaned up plugins)
    if (m_overall_frames < 10)
    {
-      static const std::array<string,11> overlaylist{ "MAME"s, "Virtual DMD"s, "pygame"s, "PUPSCREEN1"s, "formDMD"s, "PUPSCREEN5"s, "PUPSCREEN2"s, "Form1"s /* Old B2S */, "B2S Backglass Server"s, "B2S Background"s, "B2S DMD"s };
+      // moukmouk59 : ordre repris de VPX 10.9 (le dernier de la liste finit au-dessus) : backglass, puis DMD du backglass, puis les vrais DMD
+      static const std::array<string,11> overlaylist{ "B2S Backglass Server"s, "B2S Background"s, "Form1"s /* Old B2S */, "PUPSCREEN2"s, "pygame"s, "formDMD"s, "B2S DMD"s, "PUPSCREEN5"s, "PUPSCREEN1"s, "MAME"s, "Virtual DMD"s };
       for (const string &windowtext : overlaylist)
       {
          HWND hVPMWnd = FindWindow(nullptr, windowtext.c_str());
