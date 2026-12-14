@@ -1,6 +1,7 @@
 name: vpinball-mobile
 on:
   push:
+    branches-ignore: [ vpx1081-ordre-dmd ] # moukmouk59 : pas de build mobile sur cette branche
 
 env:
   VERSION_START_SHA: ea558e7417f6f06fe567d34f0e33792a141b8e64
