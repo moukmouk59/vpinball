@@ -60,6 +60,7 @@ jobs:
 
   build:
     name: Build VPinballX_${{ matrix.type }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ matrix.config }}
+    if: false # moukmouk59 : seule la version Windows x64 DX9 est construite
     runs-on: ${{ matrix.os }}
     needs: [ version, dxsdk ]
     strategy:
@@ -213,9 +214,6 @@ jobs:
       matrix:
         include:
           - { platform: windows, arch: x64, config: Release }
-          - { platform: windows, arch: x64, config: Debug }
-          - { platform: windows, arch: x86, config: Release }
-          - { platform: windows, arch: x86, config: Debug }
     steps:
       - uses: microsoft/setup-msbuild@v2
       - uses: actions/checkout@v4
