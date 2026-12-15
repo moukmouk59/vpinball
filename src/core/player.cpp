@@ -2318,10 +2318,17 @@ void Player::FinishFrame()
 
 #ifdef _MSC_VER
    // TODO hacky Win32 management: try to bring PinMAME, B2S, Freezy's DMD, Pup window back on top (to be removed when these extensions will be cleanly handled by cleaned up plugins)
-   if (m_overall_frames < 10)
+   // moukmouk59 : le serveur B2S affiche ses fenetres plusieurs secondes apres le debut de la partie (gros backglass) et prend alors le focus,
+   // ce qui repasse aussi le DMD du backglass devant le vrai DMD. On refait donc l'ordre pendant les 60 premieres secondes (toutes les 250 ms),
+   // sans activer les fenetres (pas de BringWindowToTop, comme en 10.9), et on rend le focus au plateau si une de ces fenetres l'a pris.
+   static U32 s_lastOverlayCheck = 0;
+   if (m_overall_frames < 10 || (m_time_msec < 60000 && (m_time_msec < s_lastOverlayCheck || m_time_msec - s_lastOverlayCheck >= 250)))
    {
+      s_lastOverlayCheck = m_time_msec;
       // moukmouk59 : ordre repris de VPX 10.9 (le dernier de la liste finit au-dessus) : backglass, puis DMD du backglass, puis les vrais DMD
       static const std::array<string,11> overlaylist{ "B2S Backglass Server"s, "B2S Background"s, "Form1"s /* Old B2S */, "PUPSCREEN2"s, "pygame"s, "formDMD"s, "B2S DMD"s, "PUPSCREEN5"s, "PUPSCREEN1"s, "MAME"s, "Virtual DMD"s };
+      const HWND hForeground = ::GetForegroundWindow();
+      bool overlayHasFocus = false;
       for (const string &windowtext : overlaylist)
       {
          HWND hVPMWnd = FindWindow(nullptr, windowtext.c_str());
@@ -2330,8 +2337,21 @@ void Player::FinishFrame()
          if (hVPMWnd != nullptr && ::IsWindowVisible(hVPMWnd))
          {
             ::SetWindowPos(hVPMWnd, HWND_TOPMOST, 0, 0, 0, 0, (SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOACTIVATE)); // in some strange cases the VPinMAME window is not on top, so enforce it
-            ::BringWindowToTop(hVPMWnd);
+            if (hForeground != nullptr && (hForeground == hVPMWnd || ::GetAncestor(hForeground, GA_ROOT) == hVPMWnd))
+               overlayHasFocus = true;
          }
+      }
+      const HWND hPlayfield = m_playfieldWnd ? m_playfieldWnd->GetNativeHWND() : nullptr;
+      if (overlayHasFocus && hPlayfield != nullptr)
+      {
+         // SetForegroundWindow peut etre refuse quand le premier plan appartient a un autre processus : on se rattache a sa file d'entree le temps de l'appel
+         const DWORD fgThread = ::GetWindowThreadProcessId(hForeground, nullptr);
+         const DWORD myThread = ::GetCurrentThreadId();
+         const bool attached = fgThread != 0 && fgThread != myThread && ::AttachThreadInput(myThread, fgThread, TRUE);
+         ::SetForegroundWindow(hPlayfield);
+         ::SetFocus(hPlayfield);
+         if (attached)
+            ::AttachThreadInput(myThread, fgThread, FALSE);
       }
    }
 #endif
