@@ -2326,21 +2326,50 @@ void Player::FinishFrame()
    {
       s_lastOverlayCheck = m_time_msec;
       // moukmouk59 : ordre repris de VPX 10.9 (le dernier de la liste finit au-dessus) : backglass, puis DMD du backglass, puis les vrais DMD
-      static const std::array<string,11> overlaylist{ "B2S Backglass Server"s, "B2S Background"s, "Form1"s /* Old B2S */, "PUPSCREEN2"s, "pygame"s, "formDMD"s, "B2S DMD"s, "PUPSCREEN5"s, "PUPSCREEN1"s, "MAME"s, "Virtual DMD"s };
+      // PUPOVERLAYn porte les textes de PUPSCREENn : il doit toujours rester au-dessus de lui, sinon les scores des packs PuP sont caches
+      static const std::array<string,14> overlaylist{ "B2S Backglass Server"s, "B2S Background"s, "Form1"s /* Old B2S */, "PUPSCREEN2"s, "PUPOVERLAY2"s, "pygame"s, "formDMD"s, "B2S DMD"s, "PUPSCREEN5"s, "PUPOVERLAY5"s, "PUPSCREEN1"s, "PUPOVERLAY1"s, "MAME"s, "Virtual DMD"s };
       const HWND hForeground = ::GetForegroundWindow();
       bool overlayHasFocus = false;
+      std::vector<HWND> overlays; // du fond vers le dessus
       for (const string &windowtext : overlaylist)
       {
          HWND hVPMWnd = FindWindow(nullptr, windowtext.c_str());
          if (hVPMWnd == nullptr)
             hVPMWnd = FindWindow(windowtext.c_str(), nullptr);
-         if (hVPMWnd != nullptr && ::IsWindowVisible(hVPMWnd))
+         if (hVPMWnd != nullptr && ::IsWindowVisible(hVPMWnd) && std::find(overlays.begin(), overlays.end(), hVPMWnd) == overlays.end())
          {
-            ::SetWindowPos(hVPMWnd, HWND_TOPMOST, 0, 0, 0, 0, (SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOACTIVATE)); // in some strange cases the VPinMAME window is not on top, so enforce it
+            overlays.push_back(hVPMWnd);
             if (hForeground != nullptr && (hForeground == hVPMWnd || ::GetAncestor(hForeground, GA_ROOT) == hVPMWnd))
                overlayHasFocus = true;
          }
       }
+      // moukmouk59 : ne deplacer les fenetres que si c'est necessaire (nouvelle fenetre, fenetre qui n'est plus au premier plan, ou deux fenetres
+      // qui se recouvrent dans le mauvais ordre) : les remettre toutes devant a chaque passage faisait clignoter le DMD
+      static std::vector<HWND> s_lastOverlays;
+      bool reorder = m_overall_frames < 10 || overlays != s_lastOverlays;
+      s_lastOverlays = overlays;
+      if (!reorder)
+      {
+         std::vector<int> depth(overlays.size(), INT_MAX); // 0 = tout au-dessus
+         int pos = 0;
+         for (HWND h = ::GetTopWindow(nullptr); h != nullptr && pos < 5000; h = ::GetWindow(h, GW_HWNDNEXT), pos++)
+            for (size_t i = 0; i < overlays.size(); i++)
+               if (overlays[i] == h)
+                  depth[i] = pos;
+         for (size_t i = 0; i < overlays.size() && !reorder; i++)
+         {
+            if ((::GetWindowLongPtr(overlays[i], GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
+               reorder = true;
+            RECT ri, rj, inter;
+            for (size_t j = i + 1; j < overlays.size() && !reorder; j++)
+               if (depth[i] < depth[j] && ::GetWindowRect(overlays[i], &ri) && ::GetWindowRect(overlays[j], &rj) && ::IntersectRect(&inter, &ri, &rj))
+                  reorder = true;
+         }
+      }
+      // du dessus vers le fond, chacune glissee sous la precedente : aucune ne passe devant une fenetre qui doit la recouvrir
+      if (reorder)
+         for (size_t i = overlays.size(); i-- > 0;)
+            ::SetWindowPos(overlays[i], i + 1 == overlays.size() ? HWND_TOPMOST : overlays[i + 1], 0, 0, 0, 0, (SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER));
       const HWND hPlayfield = m_playfieldWnd ? m_playfieldWnd->GetNativeHWND() : nullptr;
       if (overlayHasFocus && hPlayfield != nullptr)
       {
